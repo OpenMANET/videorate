@@ -7,7 +7,7 @@ videorate adapts a live video encoder to the capacity of a Linux wireless link. 
 Download the Linux archive for your CPU and verify it against the release’s SHA256SUMS, or install from source with Go 1.22 or newer. [Releases](https://github.com/OpenMANET/videorate/releases)
 
 ```sh
-go install github.com/OpenMANET/videorate@v0.1.0
+go install github.com/OpenMANET/videorate@v0.1.1
 ```
 
 ## Try it on a Linux Wi-Fi link
