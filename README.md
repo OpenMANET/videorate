@@ -19,9 +19,31 @@ videorate -iface wlan0 -api 127.0.0.1:9997 -path camera -rpicamera \
   -min 250 -max 1500 -start 500 -dry-run -no-queue-check -status ./videorate.json
 ```
 
-Remove `-dry-run` to apply changes. With `-managed-camera`, the controller reads the camera’s configured bitrate and restores it on graceful shutdown if it still owns the current setting. MediaMTX needs its v3 control API enabled. Live camera updates require a build that applies `rpiCameraBitrate` while the camera is running. The OpenMANET MediaMTX package supplies that integration. Another encoder can accept the local UDP control protocol used by uas-x264enc: omit `-rpicamera` and use `-control-port` for its loopback port. It accepts `bitrate <kbit/s>` and `idr` messages.
+Remove `-dry-run` to apply changes. With `-managed-camera`, the controller reads the camera’s configured bitrate and restores it on graceful shutdown if it still owns the current setting. MediaMTX needs its v3 control API enabled. Live camera updates require a build that applies `rpiCameraBitrate` while the camera is running. The OpenMANET MediaMTX package supplies that integration.
 
 By default, the controller also measures increases in IPv4 viewer round-trip delay using video-marked ICMP. This requires permission to open a raw socket (`CAP_NET_RAW` on Linux). Use `-no-queue-check` for station-counter-only operation. The status JSON includes the target bitrate and the reason for the decision. Run `videorate -help` for all options.
+
+## Hardware and software H.264 encoders
+
+videorate sets a target bitrate. The camera service selects the encoder that compresses the frames. With the OpenMANET MediaMTX package, the Raspberry Pi camera defaults to the Pi’s hardware H.264 encoder. On builds that also include libx264, the CPU can encode the same camera stream in software. Both backends accept live bitrate updates through the same MediaMTX API and use the same videorate command.
+
+On an OpenWrt node with the OpenMANET camera package installed, check for software encoder support and read the current selection:
+
+```sh
+test -f /usr/share/mediamtx/software-h264 && echo "Software H.264 available"
+uci -q get openmanet_video.playback.hardware_acceleration
+```
+
+A value of `1` selects hardware. On a build with software H.264 available, select libx264 with:
+
+```sh
+uci set openmanet_video.playback.hardware_acceleration='0'
+uci commit openmanet_video
+```
+
+The choice takes effect the next time the camera source starts. Set the value back to `1` and commit to select hardware again. When building the OpenWrt package, enable both libcamera and `CONFIG_BUILD_PATENTED=y` to include libx264. [MediaMTX package recipe](https://github.com/OpenMANET/packages/blob/1956bff2b60d13f09be0fd37bca74bbc252d0834/multimedia/mediamtx/Makefile)
+
+On other Linux systems, an encoder that implements the uas-x264enc control protocol can receive commands over loopback UDP. Omit `-rpicamera` and set `-control-port` to the encoder’s listening port (default `5601`). The controller sends `bitrate <kbit/s>` to change the target and `idr` to request a keyframe when a viewer joins.
 
 ## BATMAN and OpenWrt
 
